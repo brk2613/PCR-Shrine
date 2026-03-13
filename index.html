@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PCR Oracle</title>
+  <style>
+    body {
+      font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+      text-align: center;
+      background: radial-gradient(circle at top, #1a1a2e, #0f0f1a, #000000);
+      color: white;
+      margin: 0;
+      padding: 30px 15px 60px;
+      min-height: 100vh;
+      transition: background 0.5s ease;
+      overflow-x: hidden;
+    }
+
+    h1 {
+      color: #f6d77a;
+      font-weight: bold;
+      letter-spacing: 2px;
+      text-shadow:
+        0 0 10px rgba(246, 215, 122, 0.35),
+        0 0 24px rgba(122, 108, 255, 0.25);
+      margin-bottom: 18px;
+      font-size: 34px;
+    }
+
+    .button-area {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+    }
+
+    .image-button {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease, filter 0.15s ease;
+    }
+
+    .image-button:hover {
+      transform: scale(1.05);
+      opacity: 0.96;
+      filter: drop-shadow(0 0 14px rgba(255, 220, 120, 0.35));
+    }
+
+    .image-button:active {
+      transform: scale(0.97);
+    }
+
+    .image-button img {
+      width: 220px;
+      height: auto;
+      display: block;
+    }
+
+    #fortuneTitle {
+      font-size: 28px;
+      font-weight: 900;
+      color: #f8e8a6;
+      margin: 8px 0 18px;
+      letter-spacing: 0.12em;
+      text-shadow:
+        0 0 8px rgba(248, 232, 166, 0.45),
+        0 0 18px rgba(122, 108, 255, 0.35);
+    }
+
+    #resultBox {
+      width: min(340px, 88vw);
+      margin: 0 auto;
+      padding: 22px 18px 20px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(31, 26, 57, 0.96), rgba(13, 11, 26, 0.96));
+      border: 2px solid #7a6cff;
+      box-shadow:
+        0 0 0 2px rgba(248, 232, 166, 0.08) inset,
+        0 10px 30px rgba(0, 0, 0, 0.4),
+        0 0 24px rgba(122, 108, 255, 0.22);
+      transform: translateY(8px) scale(0.96);
+      opacity: 0;
+      transition: transform 0.35s ease, opacity 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    #resultBox.show {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    #resultBox.low {
+      border-color: #ff6b6b;
+      box-shadow:
+        0 0 0 2px rgba(255, 107, 107, 0.08) inset,
+        0 10px 30px rgba(0, 0, 0, 0.45),
+        0 0 24px rgba(255, 107, 107, 0.25);
+    }
+
+    #resultBox.mid {
+      border-color: #ffd86b;
+      box-shadow:
+        0 0 0 2px rgba(255, 216, 107, 0.08) inset,
+        0 10px 30px rgba(0, 0, 0, 0.45),
+        0 0 24px rgba(255, 216, 107, 0.22);
+    }
+
+    #resultBox.high {
+      border-color: #77f0b0;
+      box-shadow:
+        0 0 0 2px rgba(119, 240, 176, 0.08) inset,
+        0 10px 30px rgba(0, 0, 0, 0.45),
+        0 0 24px rgba(119, 240, 176, 0.22);
+    }
+
+    #omikujiLabel {
+      font-size: 12px;
+      letter-spacing: 0.24em;
+      color: #bfb7ff;
+      margin-bottom: 10px;
+    }
+
+    #rate {
+      font-size: 68px;
+      font-weight: 900;
+      color: #f6d77a;
+      line-height: 1;
+      margin-bottom: 12px;
+      text-shadow:
+        0 0 12px rgba(246, 215, 122, 0.4),
+        0 0 24px rgba(246, 215, 122, 0.18);
+    }
+
+    #comment {
+      font-size: 22px;
+      font-weight: bold;
+      color: #ffffff;
+      line-height: 1.6;
+      min-height: 70px;
+    }
+
+    #goHomeText {
+      display: none;
+      margin-top: 10px;
+      font-size: 28px;
+      font-weight: 900;
+      color: #ff6b6b;
+      letter-spacing: 0.08em;
+      text-shadow: 0 0 12px rgba(255, 107, 107, 0.45);
+    }
+
+    #loadingText {
+      min-height: 38px;
+      margin-top: 18px;
+      font-size: 18px;
+      color: #d9d1ff;
+      letter-spacing: 0.08em;
+    }
+
+    h2 {
+      margin-top: 34px;
+      color: #f8e8a6;
+      text-shadow: 0 0 10px rgba(248, 232, 166, 0.22);
+      font-size: 24px;
+    }
+
+    #history {
+      list-style: none;
+      padding: 0;
+      max-width: 560px;
+      margin: 22px auto 0;
+    }
+
+    #history li {
+      background: rgba(19, 18, 39, 0.9);
+      border: 1px solid rgba(122, 108, 255, 0.4);
+      color: #f4f1ff;
+      margin-bottom: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      text-align: left;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+      font-size: 14px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255,255,255,0.18) 0 1px, transparent 2px),
+        radial-gradient(circle at 80% 30%, rgba(255,255,255,0.16) 0 1px, transparent 2px),
+        radial-gradient(circle at 40% 70%, rgba(255,255,255,0.14) 0 1px, transparent 2px),
+        radial-gradient(circle at 70% 80%, rgba(255,255,255,0.18) 0 1px, transparent 2px);
+      background-size: 240px 240px;
+      opacity: 0.75;
+      pointer-events: none;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(white 1px, transparent 1px);
+      background-size: 40px 40px;
+      opacity: 0.12;
+      pointer-events: none;
+    }
+
+    @media (max-width: 480px) {
+      h1 {
+        font-size: 28px;
+      }
+
+      #fortuneTitle {
+        font-size: 24px;
+      }
+
+      .image-button img {
+        width: 190px;
+      }
+
+      #rate {
+        font-size: 56px;
+      }
+
+      #comment {
+        font-size: 20px;
+      }
+
+      #goHomeText {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>PCR成功率占い</h1>
+
+  <div class="button-area">
+    <button class="image-button" onclick="predictPCR()">
+      <img src="images/uranau_button.png" alt="占う">
+    </button>
+
+    <button class="image-button" onclick="prayPCR()">
+      <img src="images/pcr_jinja_button.png" alt="PCR神社で祈る">
+    </button>
+  </div>
+
+  <div id="fortuneTitle">今日のPCR運</div>
+
+  <div id="resultBox">
+    <div id="omikujiLabel">PCR OMIKUJI</div>
+    <div id="rate">--%</div>
+    <div id="comment">占ってみよう</div>
+    <div id="goHomeText"></div>
+  </div>
+
+  <div id="loadingText"></div>
+
+  <h2>履歴</h2>
+  <ul id="history"></ul>
+
+  <script>
+    let rate = 0;
+    let isAnimating = false;
+
+    const comments = {
+      1: "PCRではなく祈祷が必要です",
+      2: "プライマー設計からやり直しましょう",
+      3: "今日はPCRしない方がいい日",
+      4: "テンプレートが行方不明の可能性",
+      5: "バンドが出たら奇跡",
+      6: "ポジコンでも怪しい",
+      7: "今日は早く帰りましょう",
+      8: "PCRよりコーヒー",
+      9: "PCRの神様が不在",
+      10: "失敗する準備はできています",
+      11: "バンドが見えた気がする（見えない）",
+      12: "うっすら出るかもしれない",
+      13: "研究室の呪いが強い",
+      14: "たぶんprimer dimer",
+      15: "ladderしか見えない未来",
+      16: "電気泳動だけ成功",
+      17: "PCRは精神修行",
+      18: "もう一回条件見直そう",
+      19: "研究者の勘に任せよう",
+      20: "一応回してみる？",
+      21: "低確率チャレンジ",
+      22: "夜中なら成功するかも",
+      23: "PCR神社で祈願してください",
+      24: "Mg濃度を疑え",
+      25: "バンドが幽霊のように出る",
+      26: "期待すると負ける",
+      27: "研究室あるある発動",
+      28: "今日は運が悪い日",
+      29: "ラボメンに助けを求めよう",
+      30: "PCRはギャンブル",
+      31: "可能性はゼロじゃない",
+      32: "ワンチャンある",
+      33: "半信半疑",
+      34: "たぶん出ない",
+      35: "条件を微調整しよう",
+      36: "研究者の忍耐テスト",
+      37: "昨日は成功したのに",
+      38: "PCRあるある発動",
+      39: "バンドが幻の可能性",
+      40: "PCRは祈り",
+      41: "まあまあ厳しい",
+      42: "宇宙の答え",
+      43: "成功するかもしれないししない",
+      44: "微妙なライン",
+      45: "研究者の直感を信じろ",
+      46: "そろそろ成功してほしい",
+      47: "期待しすぎ注意",
+      48: "PCRの気分次第",
+      49: "ほぼコイントス",
+      50: "完全に運",
+      51: "半分くらい期待",
+      52: "いけるかもしれない",
+      53: "研究室の空気が良ければ成功",
+      54: "条件は悪くない",
+      55: "バンド出る気がする",
+      56: "PCRの神様次第",
+      57: "まあ出るやろ",
+      58: "ちょっと期待",
+      59: "今日は運がいいかも",
+      60: "成功の予感",
+      61: "わりといけそう",
+      62: "バンド見えそう",
+      63: "PCRが味方してる",
+      64: "研究者スマイル",
+      65: "いい感じ",
+      66: "成功の香り",
+      67: "ほぼ成功圏",
+      68: "出る気がする（出ないこともある）",
+      69: "Nice",
+      70: "期待していい",
+      71: "かなりいけそう",
+      72: "PCR調子いい",
+      73: "今日のラボ運良し",
+      74: "成功フラグ",
+      75: "バンド出る未来",
+      76: "研究者のテンション上昇",
+      77: "これは期待できる",
+      78: "成功目前",
+      79: "PCR神が微笑む",
+      80: "かなり高確率",
+      81: "成功の匂い",
+      82: "バンド見える気しかしない",
+      83: "今日はいける",
+      84: "ラボメンに自慢しよう",
+      85: "成功目前",
+      86: "ほぼ成功",
+      87: "研究室歓喜",
+      88: "PCR大吉",
+      89: "バンド太め",
+      90: "これは出る",
+      91: "ほぼ確実",
+      92: "研究者ガッツポーズ",
+      93: "成功確定演出",
+      94: "今日はラッキーデー",
+      95: "神条件",
+      96: "完璧PCR",
+      97: "Reviewerも納得",
+      98: "教科書に載るレベル",
+      99: "成功確定（フラグ）"
+    };
+
+    function getComment(rate) {
+      return comments[rate] || "PCRの気分次第";
+    }
+
+    function resetToDarkBackground() {
+      document.body.style.background =
+        "radial-gradient(circle at top, #1a1a2e, #0f0f1a, #000000)";
+    }
+
+    function changeBackground() {
+      if (rate < 30) {
+        document.body.style.background =
+          "radial-gradient(circle at top, #3a0f1f, #1b0d16, #000000)";
+      } else if (rate < 60) {
+        document.body.style.background =
+          "radial-gradient(circle at top, #3a2d0f, #1f180a, #000000)";
+      } else {
+        document.body.style.background =
+          "radial-gradient(circle at top, #0f3a2b, #0a1f18, #000000)";
+      }
+    }
+
+    function toggleGoHomeText() {
+      const text = document.getElementById("goHomeText");
+
+      if (rate < 20) {
+        text.style.display = "block";
+        text.textContent = "今日は帰れ";
+      } else {
+        text.style.display = "none";
+        text.textContent = "";
+      }
+    }
+
+    function getResultClass() {
+      if (rate < 30) return "low";
+      if (rate < 60) return "mid";
+      return "high";
+    }
+
+    function formatDateTime(now) {
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      const h = String(now.getHours()).padStart(2, "0");
+      const min = String(now.getMinutes()).padStart(2, "0");
+      return `${y}/${m}/${d} ${h}:${min}`;
+    }
+
+    function saveHistory(comment) {
+      const history = document.getElementById("history");
+      const li = document.createElement("li");
+      const now = new Date();
+      const date = formatDateTime(now);
+
+      li.textContent = `${date} ｜ ${rate}% ｜ ${comment}`;
+      history.prepend(li);
+    }
+
+    function showResult() {
+      const resultBox = document.getElementById("resultBox");
+      const rateEl = document.getElementById("rate");
+      const commentEl = document.getElementById("comment");
+      const loadingText = document.getElementById("loadingText");
+      const comment = getComment(rate);
+
+      rateEl.textContent = rate + "%";
+      commentEl.textContent = comment;
+
+      resultBox.classList.remove("low", "mid", "high", "show");
+      resultBox.classList.add(getResultClass());
+
+      toggleGoHomeText();
+      changeBackground();
+      saveHistory(comment);
+
+      setTimeout(() => {
+        resultBox.classList.add("show");
+        loadingText.textContent = "";
+      }, 60);
+
+      isAnimating = false;
+    }
+
+    function startFortuneAnimation(targetRate) {
+      if (isAnimating) return;
+      isAnimating = true;
+
+      const resultBox = document.getElementById("resultBox");
+      const rateEl = document.getElementById("rate");
+      const commentEl = document.getElementById("comment");
+      const goHomeText = document.getElementById("goHomeText");
+      const loadingText = document.getElementById("loadingText");
+
+      rate = targetRate;
+
+      resetToDarkBackground();
+
+      resultBox.classList.remove("show", "low", "mid", "high");
+      goHomeText.style.display = "none";
+      goHomeText.textContent = "";
+
+      let dots = 0;
+      loadingText.textContent = "PCRの運勢を読み解いています";
+      commentEl.textContent = "占い中...";
+      rateEl.textContent = "--%";
+
+      const dotTimer = setInterval(() => {
+        dots = (dots + 1) % 4;
+        loadingText.textContent = "PCRの運勢を読み解いています" + ".".repeat(dots);
+      }, 300);
+
+      setTimeout(() => {
+        clearInterval(dotTimer);
+        showResult();
+      }, 1800);
+    }
+
+    function predictPCR() {
+      const newRate = Math.floor(Math.random() * 99) + 1;
+      startFortuneAnimation(newRate);
+    }
+
+    function prayPCR() {
+      let newRate = rate;
+
+      if (newRate === 0) {
+        newRate = Math.floor(Math.random() * 99) + 1;
+      }
+
+      newRate += 10;
+      if (newRate > 99) {
+        newRate = 99;
+      }
+
+      startFortuneAnimation(newRate);
+    }
+  </script>
+
+</body>
+</html>
